@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Send, Upload, Activity, File, Database, Server, Plus } from 'lucide-react';
+import { Send, Upload, Activity, File, Server, Plus } from 'lucide-react';
 
 export default function App() {
   const [fastApiPort, setFastApiPort] = useState(null);

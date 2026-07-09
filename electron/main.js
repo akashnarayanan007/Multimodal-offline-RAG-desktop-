@@ -26,9 +26,21 @@ async function startPythonBackend() {
     const fs = require('fs');
     
     // Find absolute path to uv
-    let uvPath = 'uv';
-    if (process.platform !== 'win32') {
-        const homeDir = os.homedir();
+    let uvPath = process.platform === 'win32' ? 'uv.exe' : 'uv';
+    const homeDir = os.homedir();
+    
+    if (process.platform === 'win32') {
+        const possiblePaths = [
+            path.join(homeDir, '.cargo', 'bin', 'uv.exe'),
+            path.join(homeDir, '.local', 'bin', 'uv.exe')
+        ];
+        for (const p of possiblePaths) {
+            if (fs.existsSync(p)) {
+                uvPath = p;
+                break;
+            }
+        }
+    } else {
         const possiblePaths = [
             '/usr/local/bin/uv',
             '/usr/bin/uv',
@@ -44,8 +56,15 @@ async function startPythonBackend() {
     }
     console.log(`Resolved uv path: ${uvPath}`);
 
+    const uvDir = path.dirname(uvPath);
+    const pathDelimiter = process.platform === 'win32' ? ';' : ':';
+    const customPath = (uvDir !== '.' && uvDir !== '') 
+        ? `${uvDir}${pathDelimiter}${process.env.PATH || ''}` 
+        : process.env.PATH;
+
     const customEnv = {
         ...process.env,
+        PATH: customPath,
         VAULT_PATH: path.join(app.getPath('userData'), 'ingest_vault'),
         UV_PROJECT_ENVIRONMENT: path.join(app.getPath('userData'), '.venv')
     };
@@ -145,7 +164,6 @@ async function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   } else {
     mainWindow.loadURL('http://localhost:5173');
-    // mainWindow.webContents.openDevTools();
   }
 }
 
