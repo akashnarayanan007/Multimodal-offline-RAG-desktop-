@@ -1,0 +1,159 @@
+# ==========================================
+# Multimodal RAG Desktop App - .gitignore
+# ==========================================
+
+# ------------------------------------------
+# Application Specific & RAG Data
+# ------------------------------------------
+# Local document vaults & ChromaDB persistent storage
+ingest_vault/
+.tmpbuild/
+chroma_db/
+faiss_index/
+# (Optional) If you ever use a local SQLite DB for testing
+*.db
+*.sqlite3
+
+# ------------------------------------------
+# Node.js & Vite (Frontend)
+# ------------------------------------------
+# Dependencies (Note: Do NOT ignore package-lock.json!)
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ------------------------------------------
+# Electron (Desktop Wrapper)
+# ------------------------------------------
+# Build and release artifacts
+release/
+out/
+dist-electron/
+*.app
+*.exe
+*.dmg
+*.AppImage
+*.msi
+*.zip
+*.tar.gz
+*.rpm
+*.deb
+
+# ------------------------------------------
+# Python (Backend & RAG Logic)
+# ------------------------------------------
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.spec
+
+# Virtual Environments & uv Package Manager
+# (Note: Do NOT ignore backend/uv.lock!)
+.venv/
+venv/
+env/
+ENV/
+.env_bak/
+venv_bak/
+.uv-cache/
+
+# ------------------------------------------
+# Environment Variables & Secrets
+# ------------------------------------------
+.env
+.env.*
+!.env.example
+.env.secret
+
+# ------------------------------------------
+# Testing, Coverage, & Code Quality
+# ------------------------------------------
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+.mypy_cache/
+.ruff_cache/
+.eslintcache
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# ------------------------------------------
+# IDEs & Editors
+# ------------------------------------------
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+.history/
+
+# JetBrains / IntelliJ
+.idea/
+*.iml
+*.iws
+
+# Vim / Emacs
+*.swp
+*.swo
+*~
+.directory
+
+# ------------------------------------------
+# OS-Specific Files
+# ------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+__MACOSX/
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
