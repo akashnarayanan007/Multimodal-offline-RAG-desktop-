@@ -1,7 +1,8 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 const portfinder = require('portfinder');
+const fs = require('fs');
 
 // Prevent Linux driver bugs
 app.disableHardwareAcceleration();
@@ -159,6 +160,48 @@ async function createWindow() {
 
   // Handle IPC request for the port
   ipcMain.handle('get-fastapi-port', () => fastApiPort);
+
+  ipcMain.handle('open-evidence', async (event, source) => {
+    const vaultPath = path.join(app.getPath('userData'), 'ingest_vault');
+    const filePath = path.join(vaultPath, source.source_file);
+
+    if (!fs.existsSync(filePath)) {
+      return { status: 'error', message: 'File not found in vault.' };
+    }
+
+    try {
+      if (source.file_type === '.pdf' && source.page != null) {
+        // Most OS PDF viewers support #page=N when opened via file:// URL
+        await shell.openExternal(`file://${filePath.replace(/\\/g, '/')}#page=${source.page}`);
+      } else if (['.mp4', '.mov', '.avi', '.mkv', '.mp3', '.wav', '.m4a'].includes(source.file_type) && source.start_time != null) {
+        // Open a small player window seeked to the timestamp
+        const isVideo = ['.mp4', '.mov', '.avi', '.mkv'].includes(source.file_type);
+        const playerWindow = new BrowserWindow({
+          width: 640,
+          height: isVideo ? 480 : 150,
+          webPreferences: { contextIsolation: true }
+        });
+        const tag = isVideo ? 'video' : 'audio';
+        const fileUrl = `file://${filePath.replace(/\\/g, '/')}`;
+        const html = `
+          <html><body style="margin:0;background:#0f172a;">
+            <${tag} id="player" src="${fileUrl}" controls autoplay style="width:100%;height:100%;"></${tag}>
+            <script>
+              document.getElementById('player').addEventListener('loadedmetadata', function() {
+                this.currentTime = ${source.start_time};
+              });
+            </script>
+          </body></html>`;
+        playerWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      } else {
+        // Fallback: just open with default OS app (slides, images, docx)
+        await shell.openPath(filePath);
+      }
+      return { status: 'success' };
+    } catch (err) {
+      return { status: 'error', message: err.message };
+    }
+  });
 
   if (app.isPackaged) {
     mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));

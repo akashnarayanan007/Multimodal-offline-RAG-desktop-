@@ -17,8 +17,8 @@ CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 
 # Model configurations
-OLLAMA_LLM_MODEL = "llama3.2:3b"
-OLLAMA_VISION_MODEL = "moondream"
+OLLAMA_LLM_MODEL = "qwen2.5:7b"
+OLLAMA_VISION_MODEL = "moondream:latest"
 OLLAMA_BASE_URL = "http://localhost:11434"
 OLLAMA_EMBEDDINGS_MODEL = "nomic-embed-text"
 EMBEDDINGS_MODEL = "sentence-transformers/all-MiniLM-L6-v2"

@@ -16,7 +16,7 @@ def parse_image(file_path: str) -> str:
         
         payload = {
             "model": config.OLLAMA_VISION_MODEL,
-            "prompt": "Describe this image in detail.",
+            "prompt": "Describe this image in detail, including any visible text, names, numbers, and labels.",
             "images": [encoded_string],
             "stream": False
         }

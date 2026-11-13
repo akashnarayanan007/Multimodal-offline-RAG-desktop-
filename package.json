@@ -33,7 +33,7 @@
     "appId": "com.evaluathon.rag",
     "productName": "Multimodal RAG Desktop",
     "directories": {
-      "output": "release"
+      "output": "release2"
     },
     "files": [
       "dist/**/*",

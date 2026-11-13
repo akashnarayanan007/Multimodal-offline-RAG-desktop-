@@ -3,66 +3,89 @@ import datetime
 from pathlib import Path
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
-from database import get_vector_store
 import config
 
-from parsers import parse_pdf, parse_docx, parse_audio, parse_image
+from parsers import parse_pdf, parse_docx, parse_audio, parse_image, parse_pptx, parse_sheet, parse_video, parse_text
 
 VAULT_DIR = "./ingest_vault"
 
-def get_parser(file_extension: str):
-    """Routes the file extension to the appropriate parser."""
-    ext = file_extension.lower()
-    if ext == ".pdf":
-        return parse_pdf
-    elif ext == ".docx":
-        return parse_docx
-    elif ext in [".mp3", ".wav", ".m4a"]:
-        return parse_audio
-    elif ext in [".png", ".jpg", ".jpeg"]:
-        return parse_image
-    else:
-        return None
+# Parsers that return list[(text, metadata)] — "structured" parsers
+STRUCTURED_EXT = {
+    ".pdf": parse_pdf,
+    ".pptx": parse_pptx,
+    ".xlsx": parse_sheet,
+    ".csv": parse_sheet,
+    ".mp3": parse_audio,
+    ".wav": parse_audio,
+    ".m4a": parse_audio,
+    ".mp4": parse_video,
+    ".mov": parse_video,
+    ".avi": parse_video,
+    ".mkv": parse_video,
+}
+# Parsers that return a single flat string — get page-number metadata separately
+FLAT_EXT = {
+    ".docx": parse_docx,
+    ".txt": parse_text,
+    ".png": parse_image,
+    ".jpg": parse_image,
+    ".jpeg": parse_image,
+}
 
 def process_file(file_path: str, vector_store) -> None:
-    print(f"\nProcessing: {file_path}")
-    ext = Path(file_path).suffix
-    parser = get_parser(ext)
-    
-    if not parser:
+    ext = Path(file_path).suffix.lower()
+    timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=config.CHUNK_SIZE, chunk_overlap=config.CHUNK_OVERLAP
+    )
+    docs = []
+
+    if ext in STRUCTURED_EXT:
+        units = STRUCTURED_EXT[ext](file_path)  # list[(text, extra_metadata)]
+        if not units:
+            print(f"No content extracted from {file_path}.")
+            return
+        for text, extra_meta in units:
+            for chunk in text_splitter.split_text(text):
+                meta = {
+                    "source_file": os.path.basename(file_path),
+                    "file_type": ext,
+                    "ingestion_timestamp": timestamp,
+                    **extra_meta,
+                }
+                docs.append(Document(page_content=chunk, metadata=meta))
+
+    elif ext in FLAT_EXT:
+        text_content = FLAT_EXT[ext](file_path)
+        if not text_content:
+            print(f"No text extracted from {file_path}.")
+            return
+        for chunk in text_splitter.split_text(text_content):
+            docs.append(Document(page_content=chunk, metadata={
+                "source_file": os.path.basename(file_path),
+                "file_type": ext,
+                "ingestion_timestamp": timestamp,
+            }))
+    else:
         print(f"No parser available for {ext}. Skipping {file_path}.")
         return
 
-    text_content = parser(file_path)
-    if not text_content:
-        print(f"No text extracted from {file_path}.")
-        return
-
-    # Text splitting
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=config.CHUNK_SIZE,
-        chunk_overlap=config.CHUNK_OVERLAP,
-    )
-    chunks = text_splitter.split_text(text_content)
-    
-    # Create LangChain Document objects with metadata
-    docs = []
-    timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    for chunk in chunks:
-        doc = Document(
-            page_content=chunk,
-            metadata={
-                "source_file": os.path.basename(file_path),
-                "file_type": ext,
-                "ingestion_timestamp": timestamp
-            }
-        )
-        docs.append(doc)
-
     if docs:
-        print(f"Adding {len(docs)} chunks to pgvector...")
+        print(f"Adding {len(docs)} chunks from {file_path}...")
         vector_store.add_documents(docs)
         print("Success.")
+
+def process_folder(folder_path: str, vector_store) -> list[str]:
+    """Recursively ingest every supported file in a folder."""
+    processed = []
+    for root, _, files in os.walk(folder_path):
+        for f in files:
+            ext = Path(f).suffix.lower()
+            if ext in STRUCTURED_EXT or ext in FLAT_EXT:
+                full_path = os.path.join(root, f)
+                process_file(full_path, vector_store)
+                processed.append(f)
+    return processed
 
 def main():
     if not os.path.exists(VAULT_DIR):
@@ -71,6 +94,7 @@ def main():
         return
 
     try:
+        from database import get_vector_store
         vector_store = get_vector_store()
     except Exception as e:
         print(f"Could not initialize vector store. Error: {e}")
@@ -82,7 +106,7 @@ def main():
             files_found = True
             file_path = os.path.join(root, file)
             process_file(file_path, vector_store)
-            
+
     if not files_found:
         print(f"No files found in '{VAULT_DIR}'.")
     else:

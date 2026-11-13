@@ -36,6 +36,7 @@ pnpm-debug.log*
 # ------------------------------------------
 # Build and release artifacts
 release/
+release2/
 out/
 dist-electron/
 *.app

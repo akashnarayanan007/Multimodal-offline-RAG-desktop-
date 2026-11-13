@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Send, Upload, Activity, File, Server, Plus } from 'lucide-react';
+import { Send, Upload, Activity, File, Server, Plus, Volume2 } from 'lucide-react';
 
 export default function App() {
   const [fastApiPort, setFastApiPort] = useState(null);
@@ -98,6 +98,22 @@ export default function App() {
           return newMessages;
         });
       }
+      // Parse __SOURCES__ marker from the streamed content
+      setMessages(prev => {
+        const newMessages = [...prev];
+        const lastMsg = newMessages[newMessages.length - 1];
+        const marker = "__SOURCES__";
+        const idx = lastMsg.content.indexOf(marker);
+        if (idx !== -1) {
+          try {
+            lastMsg.sources = JSON.parse(lastMsg.content.slice(idx + marker.length));
+          } catch (e) {
+            console.error('Failed to parse sources:', e);
+          }
+          lastMsg.content = lastMsg.content.slice(0, idx);
+        }
+        return newMessages;
+      });
     } catch (err) {
       console.error(err);
       setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I encountered an error answering your question.' }]);
@@ -137,6 +153,31 @@ export default function App() {
     // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const playTTS = async (text) => {
+    try {
+      const res = await fetch(`${getBaseUrl()}/tts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: text })
+      });
+      const blob = await res.blob();
+      new Audio(URL.createObjectURL(blob)).play();
+    } catch (err) {
+      console.error('TTS playback failed:', err);
+    }
+  };
+
+  const openEvidence = async (source) => {
+    if (window.electronAPI?.openEvidence) {
+      const result = await window.electronAPI.openEvidence(source);
+      if (result.status === 'error') {
+        alert(`Could not open evidence: ${result.message}`);
+      }
+    } else {
+      alert(`Evidence: ${source.source_file}${source.page ? ' p.' + source.page : ''}${source.start_time != null ? ' @' + source.start_time + 's' : ''}`);
     }
   };
 
@@ -216,7 +257,26 @@ export default function App() {
           ) : (
             messages.map((msg, idx) => (
               <div key={idx} className={`message ${msg.role}`}>
-                {msg.content}
+                <div className="message-content">{msg.content}</div>
+                {msg.role === 'assistant' && msg.content && !msg.content.startsWith('Processing file:') && !msg.content.startsWith('Successfully ingested') && !msg.content.startsWith('Error ingesting') && (
+                  <button className="listen-btn" onClick={() => playTTS(msg.content)} title="Listen">
+                    <Volume2 size={14} />
+                    <span>Listen</span>
+                  </button>
+                )}
+                {msg.sources && msg.sources.length > 0 && (
+                  <div className="evidence-row">
+                    {msg.sources.map((s, i) => (
+                      <button key={i} className="evidence-chip" onClick={() => openEvidence(s)}>
+                        📄 {s.source_file}
+                        {s.page != null && ` p.${s.page}`}
+                        {s.slide_number != null && ` slide ${s.slide_number}`}
+                        {s.sheet_name != null && ` ${s.sheet_name}`}
+                        {s.start_time != null && ` @${s.start_time}s`}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ))
           )}
