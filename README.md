@@ -21,7 +21,7 @@
 ## 📸 Application Showcase
 
 ### 1. Interactive Multimodal Chat & Source Attribution
-> *Query complex documents and data. Responses feature exact source citations (PDF pages, spreadsheet sheets, image OCR) and one-click offline text-to-speech.*
+> *Query complex documents and data. Responses feature exact source citations (PDF pages, spreadsheet sheets, image OCR) and one-click offline text-to-speech*
 
 <div align="center">
   <img src="docs/screenshots/chat-interface.png" alt="Multimodal RAG Desktop Chat Interface" width="920" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);" />
@@ -30,7 +30,7 @@
 <br>
 
 ### 2. Visual Reasoning & Audio Evidence
-> *Extract insights from architectural blueprints, circuit schematics, and voice memos using local vision (Moondream) and speech (Faster-Whisper) models.*
+> *Extract insights from architectural blueprints, circuit schematics, and voice memos using local vision (Moondream) and speech (Faster-Whisper) models*
 
 <div align="center">
   <img src="docs/screenshots/multimodal-evidence.png" alt="Multimodal Vision and Audio Evidence" width="920" style="border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);" />
